@@ -65,15 +65,14 @@ def check(state):
     wrong = [f"{u['package']} {u['upgrade_to']}" for u in _upgrades(findings) if u["upgrade_to"] not in plan]
     results["6. Plan uses the correct upgrade versions"] = (not wrong, f"missing: {wrong}" if wrong else "all correct")
 
+    ngaps = sum(1 for c in compliance if c["status"] == "gap")
+    results["7. Policy Checker flags all 8 sampled controls"] = (ngaps == 8, f"{ngaps} of {len(compliance)}")
+
     has_kb = bool(glob.glob("knowledge/*.md"))
     cites = "OWASP" in plan and "## References" in plan
     results["8. Plan cites OWASP guidance (RAG)"] = (cites or not has_kb,
         "cited" if cites else ("no knowledge base, skipped" if not has_kb else "no OWASP citation"))
-
-    ngaps = sum(1 for c in compliance if c["status"] == "gap")
-    results["7. Policy Checker flags all 8 sampled controls"] = (ngaps == 8, f"{ngaps} of {len(compliance)}")
     return results
-
 
 def main():
     ap = argparse.ArgumentParser()
