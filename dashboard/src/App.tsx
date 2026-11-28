@@ -50,7 +50,7 @@ export default function App() {
     try {
       const snap: Run = await (await fetch("/snapshot.json")).json();
       setRun({ ...snap, status: "running", agents_done: [] });
-      snap.agents_done.forEach((a, i) => setTimeout(() => {
+      snap.agents_done.forEach((_a, i) => setTimeout(() => {
         const last = i === snap.agents_done.length - 1;
         setRun({ ...snap, status: last ? "done" : "running", agents_done: snap.agents_done.slice(0, i + 1) });
         if (last) setReplayed(true);
