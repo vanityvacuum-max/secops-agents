@@ -27,14 +27,34 @@ def policy_checker(state):
     for f in state["findings"]:
         for cid in CATEGORY_TO_CONTROLS.get(f["category"], []):
             hits[cid].append(f["id"])
-    if any(c.get("likely_compromised") for c in state.get("correlations", [])):
-        hits["RS.MA-01"].append("correlations")   # a likely breach means IR must run now
+    breaches = [c for c in state.get("correlations", []) if c.get("likely_compromised")]
+    for c in breaches:   # a likely breach means the incident response plan must run now
+        if c["log_finding"] not in hits["RS.MA-01"]:
+            hits["RS.MA-01"].append(c["log_finding"])
 
     by_id = {f["id"]: f for f in state["findings"]}
-    gap_input = [{"control": c,
-                  "findings": [{"id": i, "title": by_id[i]["title"]} for i in hits[c["id"]] if i in by_id][:10],
-                  "likely_breach": "correlations" in hits[c["id"]]}
-                 for c in controls if hits[c["id"]]]
+
+    def _describe(ids):
+        """Short, de-duplicated descriptions: one line per vulnerable package, else the title."""
+        out = []
+        for i in ids:
+            f = by_id.get(i)
+            if not f:
+                continue
+            d = f["title"].split(":")[0] if f["category"] == "vulnerable_dependency" else f["title"]
+            if d not in out:
+                out.append(d)
+        return out[:10]
+
+    gap_input = []
+    for c in controls:
+        if not hits[c["id"]]:
+            continue
+        entry = {"control": c, "finding_count": len(hits[c["id"]]), "findings": _describe(hits[c["id"]])}
+        if c["id"] == "RS.MA-01" and breaches:
+            entry["likely_breaches"] = [f"{b['log_finding']} succeeded through {b['code_finding']}: {b['explanation']}"
+                                        for b in breaches]
+        gap_input.append(entry)
     for g in gap_input:   # RAG: ground each explanation in the NIST CSF 2.0 text
         try:
             passages = rag.search(f"{g['control']['id']} {g['control']['name']}", k=1, source_filter="NIST")
