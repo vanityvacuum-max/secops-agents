@@ -1,6 +1,7 @@
 import json
 from pydantic import BaseModel, Field
 from backend.llm import llm
+from backend import rag
 
 CATEGORY_TO_CONTROLS = {
     "brute_force":           ["PR.AA-03", "DE.CM-01"],
@@ -34,11 +35,18 @@ def policy_checker(state):
                   "findings": [{"id": i, "title": by_id[i]["title"]} for i in hits[c["id"]] if i in by_id][:10],
                   "likely_breach": "correlations" in hits[c["id"]]}
                  for c in controls if hits[c["id"]]]
+    for g in gap_input:   # RAG: ground each explanation in the NIST CSF 2.0 text
+        try:
+            passages = rag.search(f"{g['control']['id']} {g['control']['name']}", k=1, source_filter="NIST")
+            g["nist_text"] = passages[0]["text"][:800] if passages else ""
+        except Exception:
+            g["nist_text"] = ""
     explained = {}
     if gap_input:
         result = llm.with_structured_output(Gaps).invoke(
             "For each NIST CSF 2.0 control below, write one plain sentence on why these "
-            "findings show a gap.\n" + json.dumps(gap_input, indent=1)
+            "findings show a gap. Where nist_text is given, use it to say what the control "
+            "expects.\n" + json.dumps(gap_input, indent=1)
         )
         explained = {g.control_id: g.explanation for g in result.gaps}
 

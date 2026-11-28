@@ -1,0 +1,9 @@
+﻿Document,Got it,Matches,Save as (in knowledge\),Where to get it,Licence
+NIST CSF 2.0 (NIST CSWP 29),FALSE,Policy Checker controls,nist-csf-2.0.pdf,"nist.gov: search ""NIST CSWP 29"", download the PDF","US government work, free to use"
+OWASP SQL Injection Prevention,FALSE,"LOG-2, SCAN-33",SQL_Injection_Prevention_Cheat_Sheet.md,"GitHub OWASP/CheatSheetSeries, cheatsheets folder: open the .md, click Raw, Ctrl+S","CC BY-SA 4.0, attribute OWASP"
+OWASP OS Command Injection Defense,FALSE,"LOG-3, SCAN-34",OS_Command_Injection_Defense_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
+OWASP Authentication,FALSE,"Brute force, LOG-1",Authentication_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
+OWASP Password Storage,FALSE,"MD5 hashing, SCAN-36",Password_Storage_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
+OWASP Secrets Management,FALSE,"DB_PASSWORD, SECRET_KEY",Secrets_Management_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
+OWASP Docker Security,FALSE,Dockerfile findings,Docker_Security_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
+OWASP LLM Prompt Injection Prevention,FALSE,"Prompt injection, LOG-4",LLM_Prompt_Injection_Prevention_Cheat_Sheet.md,As above,"CC BY-SA 4.0, attribute OWASP"
