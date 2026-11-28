@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 
 const API = "http://localhost:8000";
+const LIVE = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const REPLAY_MS = [900, 900, 2200, 4200, 5600];   // when each agent "finishes" in the replay
 const AGENTS = [
   { id: "log_monitor", label: "Log Monitor" },
   { id: "vuln_scanner", label: "Vulnerability Scanner" },
@@ -26,6 +28,7 @@ export default function App() {
   const [run, setRun] = useState<Run | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("ALL");
+  const [replayed, setReplayed] = useState(false);
 
   useEffect(() => {
     if (runId === null) return;
@@ -42,7 +45,23 @@ export default function App() {
     return () => clearInterval(timer);
   }, [runId]);
 
+  const replay = async () => {
+    setRun(null); setError(null);
+    try {
+      const snap: Run = await (await fetch("/snapshot.json")).json();
+      setRun({ ...snap, status: "running", agents_done: [] });
+      snap.agents_done.forEach((a, i) => setTimeout(() => {
+        const last = i === snap.agents_done.length - 1;
+        setRun({ ...snap, status: last ? "done" : "running", agents_done: snap.agents_done.slice(0, i + 1) });
+        if (last) setReplayed(true);
+      }, REPLAY_MS[i] ?? 1000 * (i + 1)));
+    } catch {
+      setError("Couldn't load the recorded run.");
+    }
+  };
+
   const start = async () => {
+    if (!LIVE) return replay();
     setRun(null); setError(null);
     try {
       const { run_id } = await (await fetch(`${API}/runs`, { method: "POST" })).json();
@@ -70,6 +89,12 @@ export default function App() {
         <button onClick={start} disabled={running}>{running ? "Investigating…" : "Run investigation"}</button>
       </header>
 
+      {!LIVE && (
+        <p className="banner">
+          Demo mode: this replays a real recorded run of the five agents. To run a live investigation,
+          clone the repository and follow the README.{replayed ? "" : " Press \"Run investigation\" to start."}
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
       {run?.status.startsWith("error") && <p className="error">{run.status}</p>}
 

@@ -34,3 +34,4 @@ th { background: #f9fafb; font-weight: 600; }
 .sev.HIGH { background: #ffedd5; color: #9a3412; }
 .sev.MEDIUM { background: #fef9c3; color: #854d0e; }
 .sev.LOW { background: #e5e7eb; color: #374151; }
+.banner { background: #eff6ff; color: #1e3a8a; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
