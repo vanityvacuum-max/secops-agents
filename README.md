@@ -30,6 +30,21 @@ Security teams drown in logs and scanner output, and connecting the two by hand 
 
 ---
 
+## Who it's for
+
+The brief asks for a tool that is *"perfect for security engineers, DevOps, and IT teams"* and shows how GenAI can automate and strengthen cybersecurity. Here is what each of them gets:
+
+| Audience | What SecOps Agents gives them |
+| --- | --- |
+| **Security engineers** | Attack detection in logs, CVE threat intelligence (CISA KEV, EPSS), attacks linked to the code that let them succeed, and a prioritised incident response plan |
+| **DevOps** | Dependency upgrades with exact safe versions, Dockerfile misconfigurations (running as root, secrets in environment variables), and a containerised AWS design |
+| **IT teams** | NIST CSF 2.0 compliance gaps, account lockout and credential rotation steps, and plain-language explanations |
+
+**Automate:** hours of manual correlation between logs, scanners and threat feeds, done in about 10 seconds.
+**Strengthen:** layered defences against prompt injection, showing how to use GenAI *safely* on data that attackers control.
+
+---
+
 ## Architecture
 
 ```mermaid
@@ -153,4 +168,5 @@ Each agent can also be tested on its own: `python test_log_monitor.py`, `test_vu
 - **Analysis runs on log files**, not live streams. Next: stream from a SIEM or log shipper.
 - **Plans are recommendations.** Next: an approval workflow so a human can accept a fix and have it applied.
 - **Policy as code:** add OPA/Rego rules, e.g. "no actively exploited CRITICAL CVE may stay unpatched".
+- **CI/CD:** a GitHub Actions workflow that runs the scanners and agents on every push, so DevOps teams catch issues before deployment.
 - **RAG:** retrieve relevant control text and security guidance from a document store for the Policy Checker.
