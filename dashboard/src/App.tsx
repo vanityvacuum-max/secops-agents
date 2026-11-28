@@ -18,9 +18,14 @@ type Finding = {
 };
 type Correlation = { log_finding: string; code_finding: string; explanation: string; likely_compromised: boolean };
 type Control = { control: string; name: string; status: string; findings: string[]; explanation: string };
+type AgentCost = { calls: number; input_tokens: number; output_tokens: number; usd: number };
+type Cost = {
+  model: string; prices_per_million: { input: number; output: number }; calls: number;
+  input_tokens: number; output_tokens: number; total_usd: number; by_agent: Record<string, AgentCost>;
+};
 type Run = {
   status: string; plan: string | null; agents_done: { agent: string; summary: string }[];
-  findings: Finding[]; correlations: Correlation[]; compliance: Control[];
+  findings: Finding[]; correlations: Correlation[]; compliance: Control[]; cost?: Cost | null;
 };
 
 export default function App() {
@@ -117,6 +122,7 @@ export default function App() {
           <div className="crit"><b>{critical}</b>critical</div>
           <div className="crit"><b>{breached}</b>attacks likely succeeded</div>
           <div><b>{gaps}/{run.compliance.length}</b>NIST controls with gaps</div>
+          {run.cost && <div><b>${run.cost.total_usd.toFixed(3)}</b>AI cost of this run</div>}
         </section>
 
         <h2>Attacks linked to weaknesses</h2>
@@ -161,6 +167,24 @@ export default function App() {
             </tr>))}
           </tbody>
         </table>
+
+        {run.cost && (<>
+          <h2>Cost of this run</h2>
+          <p className="muted">
+            {run.cost.calls} LLM calls, {run.cost.input_tokens.toLocaleString()} input and {run.cost.output_tokens.toLocaleString()} output
+            tokens, at {run.cost.model} prices (${run.cost.prices_per_million.input} / ${run.cost.prices_per_million.output} per million tokens).
+            Detection by the scanners and rules costs nothing.
+          </p>
+          <table>
+            <thead><tr><th>Agent</th><th>LLM calls</th><th>Input tokens</th><th>Output tokens</th><th>Cost</th></tr></thead>
+            <tbody>{Object.entries(run.cost.by_agent).sort((a, b) => b[1].usd - a[1].usd).map(([name, a]) => (
+              <tr key={name}>
+                <td>{AGENTS.find(x => x.id === name)?.label ?? name}</td><td>{a.calls}</td>
+                <td>{a.input_tokens.toLocaleString()}</td><td>{a.output_tokens.toLocaleString()}</td><td>${a.usd.toFixed(4)}</td>
+              </tr>))}
+            </tbody>
+          </table>
+        </>)}
       </>)}
       {done.length === 0 && !running && !run && <p className="muted">Press "Run investigation" to start.</p>}
     </main>

@@ -2,6 +2,7 @@ import json, os, sqlite3, threading
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.graph import graph, DEMO_INPUT, _summary
+from backend.cost import CostTracker
 
 os.makedirs("data", exist_ok=True)
 DB = "data/secops.db"
@@ -16,11 +17,15 @@ def db():
 
 with db() as c, open("backend/schema.sql", encoding="utf-8") as f:
     c.executescript(f.read())
+    try:  # databases created before cost tracking need the new column
+        c.execute("ALTER TABLE runs ADD COLUMN cost_json TEXT")
+    except sqlite3.OperationalError:
+        pass
 
 def _run(run_id):
-    state = {}
+    state, tracker = {}, CostTracker()
     try:
-        for update in graph.stream(DEMO_INPUT, stream_mode="updates"):
+        for update in graph.stream(DEMO_INPUT, config={"callbacks": [tracker]}, stream_mode="updates"):
             for agent, output in update.items():
                 with db() as c:
                     c.execute("INSERT INTO events (run_id, agent, summary) VALUES (?, ?, ?)",
@@ -34,9 +39,9 @@ def _run(run_id):
                  f["evidence"], f.get("cve"), f.get("fix"),
                  int(intel.get(f["id"], {}).get("in_kev", False)), intel.get(f["id"], {}).get("epss"))
                 for f in state.get("findings", [])])
-            c.execute("UPDATE runs SET status='done', plan=?, compliance_json=?, correlations_json=? WHERE id=?",
+            c.execute("UPDATE runs SET status='done', plan=?, compliance_json=?, correlations_json=?, cost_json=? WHERE id=?",
                       (state.get("plan"), json.dumps(state.get("compliance", [])),
-                       json.dumps(state.get("correlations", [])), run_id))
+                       json.dumps(state.get("correlations", [])), json.dumps(tracker.summary()), run_id))
     except Exception as e:
         with db() as c:
             c.execute("UPDATE runs SET status=? WHERE id=?", (f"error: {e}", run_id))
@@ -63,4 +68,5 @@ def get_run(run_id: int):
                                WHEN 'MEDIUM' THEN 2 ELSE 3 END, id""", (run_id,))]
     run["compliance"] = json.loads(run.pop("compliance_json") or "[]")
     run["correlations"] = json.loads(run.pop("correlations_json") or "[]")
+    run["cost"] = json.loads(run.pop("cost_json", None) or "null")
     return run

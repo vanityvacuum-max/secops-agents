@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS runs (
   status            TEXT DEFAULT 'running',
   plan              TEXT,
   compliance_json   TEXT,
-  correlations_json TEXT
+  correlations_json TEXT,
+  cost_json         TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
   run_id      INTEGER REFERENCES runs(id),

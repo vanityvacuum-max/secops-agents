@@ -1,0 +1,7 @@
+﻿Command line,Used?,Why / why not
+PowerShell,Yes,"Already on every Windows 10 and 11 PC, modern, the default in Windows Terminal, and every command in our guide is written for it"
+Command Prompt (cmd),No,"Older, and some setup commands (Set-Content, Expand-Archive, $env:Path) only exist in PowerShell. Usable, but several steps would need different commands"
+Git Bash or WSL (Linux on Windows),No,"Need installing first, and paths and environment activation work differently"
+Terminal on Mac or Linux,For Mac/Linux teammates,"Activate with: source .venv/bin/activate (not .\.venv\Scripts\Activate.ps1), and use the macOS or Linux download of Trivy"
+,,
+"Note: the project commands (python, pip, npm, uvicorn) work the same in all of them. Only a few setup commands differ.",,

@@ -40,6 +40,7 @@ snapshot = {
     "findings": findings,
     "correlations": correlations,
     "compliance": compliance,
+    "cost": state.get("cost"),
 }
 
 os.makedirs("dashboard/public", exist_ok=True)

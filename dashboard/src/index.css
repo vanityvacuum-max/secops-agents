@@ -13,7 +13,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .pipeline li.done { border-color: #16a34a; background: #f0fdf4; }
 .pipeline li.waiting { border-style: dashed; }
 .pipeline li span { color: #4b5563; font-size: 13px; }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
 .tiles div { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; color: #4b5563; font-size: 14px; }
 .tiles b { display: block; font-size: 30px; color: #1f2937; }
 .tiles .crit b { color: #b91c1c; }

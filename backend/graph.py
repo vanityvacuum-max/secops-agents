@@ -6,6 +6,7 @@ from backend.agents.vuln_scanner import vuln_scanner
 from backend.agents.threat_intel import threat_intel
 from backend.agents.incident_response import incident_response
 from backend.agents.policy_checker import policy_checker
+from backend.cost import CostTracker
 
 g = StateGraph(SecState)
 g.add_node("log_monitor", log_monitor)
@@ -47,12 +48,19 @@ if __name__ == "__main__":
     print("Architecture (paste into https://mermaid.live for a diagram):\n")
     print(graph.get_graph().draw_mermaid())
 
-    start, state = time.time(), {}
-    for update in graph.stream(DEMO_INPUT, stream_mode="updates"):
+    start, state, tracker = time.time(), {}, CostTracker()
+    for update in graph.stream(DEMO_INPUT, config={"callbacks": [tracker]}, stream_mode="updates"):
         for agent, output in update.items():
             print(f"[{time.time() - start:5.1f}s] {agent:18} {_summary(agent, output)}")
             for k, v in output.items():
                 state[k] = state.get(k, []) + v if k == "findings" else v
+
+    cost = tracker.summary()
+    state["cost"] = cost
+    print(f"\nLLM cost of this run: ${cost['total_usd']:.4f} "
+          f"({cost['calls']} calls, {cost['input_tokens']:,} input + {cost['output_tokens']:,} output tokens)")
+    for agent, a in sorted(cost["by_agent"].items(), key=lambda x: -x[1]["usd"]):
+        print(f"   {agent:18} ${a['usd']:.4f}  ({a['input_tokens']:,} in / {a['output_tokens']:,} out)")
 
     os.makedirs("data", exist_ok=True)
     with open("data/last_run.json", "w", encoding="utf-8") as f:
