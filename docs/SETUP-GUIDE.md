@@ -1,5 +1,7 @@
 # SecOps Agents: a guide to running it on your own PC
 
+Nov 28, 2026 · @Paul
+
 Allow about 45 minutes the first time. Follow the steps in order, type (or paste) each command exactly as shown, and press **Enter** after each one. If anything goes wrong, look up the error in the last section: we hit every one of them while building this.
 
 **Just want to see it working?** Open the live demo at [secops-agents-cyan.vercel.app](https://secops-agents-cyan.vercel.app/) and click **Run investigation**. It replays a real run, with nothing to install.
@@ -9,7 +11,7 @@ Allow about 45 minutes the first time. Follow the steps in order, type (or paste
 | You need | Why | How to get it |
 | --- | --- | --- |
 | A **Windows 10 or 11** PC you can install software on | These steps are for Windows | If it's a work PC, check you're allowed to install software |
-| About **2 GB** of free disk space | Python packages and the security scanner | |
+| About **2 GB** of free disk space | Python packages and the security scanner |  |
 | A **GitHub account**, invited to the repository | The code is in a private repository | Send your GitHub username to the team's developer, then accept the email invitation |
 | An **OpenAI API key** (starts with `sk-`) | The AI agents use GPT-4o | platform.openai.com: API keys, Create new secret key. Add a few dollars of credit under Billing. A ChatGPT subscription does **not** include API access |
 | A **home or mobile network** | Some office networks block AI services | If the app works at home but not at work, that's why |
@@ -25,10 +27,11 @@ Allow about 45 minutes the first time. Follow the steps in order, type (or paste
 3. Run it and keep the defaults.
 4. Check it worked. Open a **new** PowerShell window and type:
 
-    ```powershell
-    py -0
-    ```
-    You should see a line containing **3.13**. Other versions in the list are fine.
+   ```powershell
+   py -0
+   ```
+
+   You should see a line containing **3.13**. Other versions in the list are fine.
 
 **Node.js** (for the dashboard)
 
@@ -36,10 +39,11 @@ Allow about 45 minutes the first time. Follow the steps in order, type (or paste
 2. Run it and keep the defaults, **except**: on the **"Tools for Native Modules"** screen, make sure the box is **unticked**. Otherwise it installs extra tools you don't need, which can take over 30 minutes.
 3. **Close every PowerShell window**, open a new one, and check:
 
-    ```powershell
-    node --version
-    ```
-    You should see something like `v26.13.1`.
+   ```powershell
+   node --version
+   ```
+
+   You should see something like `v26.13.1`.
 
 You'll get the security scanner, Trivy, in Step 2. You don't need to install Git, Docker or anything else.
 
@@ -66,7 +70,7 @@ cd C:\hackathon\secops-agents
 dir
 ```
 
-You should see folders called `backend`, `dashboard`, `demo` and `docs`, plus `requirements.txt` and `trivy.exe`.
+You should see folders called `backend`, `dashboard`, `demo`, `docs`, `evals` and `knowledge`, plus `requirements.txt` and `trivy.exe`. The `knowledge` folder holds the OWASP and NIST documents the agents look things up in, so don't delete it.
 
 ## Step 3: Set up the backend
 
@@ -77,6 +81,7 @@ The backend is the engine: the five AI agents. Do all of this in **one** PowerSh
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
+
 If it asks, type `Y` and press Enter. It may also just finish silently, which is fine.
 
 **2. Create a private Python environment for the project:**
@@ -84,6 +89,7 @@ If it asks, type `Y` and press Enter. It may also just finish silently, which is
 ```powershell
 py -V:3.13 -m venv .venv
 ```
+
 This takes 10 to 20 seconds and normally prints nothing.
 
 **3. Switch it on.** Note the `.\` at the start: it matters.
@@ -91,11 +97,13 @@ This takes 10 to 20 seconds and normally prints nothing.
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
+
 Your prompt should now start with **`(.venv)`**. Check the version:
 
 ```powershell
 python --version
 ```
+
 It must say **Python 3.13**. If it says anything else, stop and see the troubleshooting section.
 
 **4. Install the packages.** This takes a few minutes:
@@ -104,6 +112,7 @@ It must say **Python 3.13**. If it says anything else, stop and see the troubles
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+
 It should end with **"Successfully installed"** and a long list of names.
 
 **5. Add your OpenAI key.** Paste your real key between the quotes, keeping the quotes:
@@ -112,6 +121,7 @@ It should end with **"Successfully installed"** and a long list of names.
 Set-Content -Path .env -Value "OPENAI_API_KEY=sk-..." -Encoding ascii
 Get-Content .env
 ```
+
 The second line should show `OPENAI_API_KEY=` followed by your key. Use this command rather than Notepad: Notepad tends to save the file under the wrong name.
 
 **Never share your `.env` file or paste your key into a chat or email.** Anyone with the key can spend your credit.
@@ -148,7 +158,9 @@ After about 10 seconds you should see five lines, one per agent, like these:
 [ 10.5s] policy_checker     8 of 8 controls show a gap
 ```
 
-The first run also downloads the scanner's vulnerability database, so it may take a minute or two longer. If you see these five lines, the engine works.
+Underneath, it prints what the run cost, broken down by agent: about **5 cents** in total. It also prints a block of diagram text at the start, which you can ignore.
+
+The **first** run takes a minute or two longer, for two one-off reasons: the scanner downloads its vulnerability database, and the app builds its knowledge index (you'll see "Building knowledge index from 8 documents..." then "Saved ... chunks"). Later runs skip both. If you see the five agent lines, the engine works.
 
 **Then start the app.** It needs **two** PowerShell windows left open side by side.
 
@@ -157,6 +169,7 @@ The first run also downloads the scanner's vulnerability database, so it may tak
 ```powershell
 uvicorn backend.api:app --port 8000
 ```
+
 Wait for **"Uvicorn running on http://127.0.0.1:8000"**. Leave this window open and don't type in it.
 
 **Window 2: the dashboard (web page).** Open a **new** PowerShell window:
@@ -165,11 +178,28 @@ Wait for **"Uvicorn running on http://127.0.0.1:8000"**. Leave this window open 
 cd C:\hackathon\secops-agents\dashboard
 npm run dev
 ```
+
 Wait for **"Local: http://localhost:5173/"**. Leave this one open too.
 
 **Window 3: your browser.** Go to **http://localhost:5173** and click **Run investigation**. The five agent boxes turn green one by one, and after about 10 seconds the results appear: the summary tiles, the two red "likely compromised" cards, the response plan, the findings table and the NIST controls.
 
+Scroll down to see the rest: the response plan ends with a **References** list of the OWASP guidance it used, and the last table shows the **cost of this run**.
+
 That's it: it's working on your PC.
+
+## Optional: check the AI's quality (evals)
+
+This runs the whole investigation three times and marks each run against 8 checks, such as "did it spot the prompt injection instead of obeying it?" and "does the plan use the correct upgrade versions?". It takes about 2 minutes and costs about **15 cents**. Close Window 1 first, or use a third PowerShell window with the environment switched on:
+
+```powershell
+cd C:\hackathon\secops-agents
+.\.venv\Scripts\Activate.ps1
+python -m evals.run_evals --runs 3
+```
+
+It should finish with **"Overall pass rate: 100%"** and every check showing **3/3 PASS**. The results are also saved to `evals\results.md`.
+
+You don't have to run this to use the app. The same checks can be run on GitHub instead: **Actions**, then **Security**, then **Run workflow**, with "Also run the full evals" ticked.
 
 ## Stopping it, and starting it again next time
 
@@ -178,6 +208,7 @@ That's it: it's working on your PC.
 **To start again another day,** there's no need to repeat the setup. Open two PowerShell windows:
 
 **Window 1:**
+
 ```powershell
 cd C:\hackathon\secops-agents
 .\.venv\Scripts\Activate.ps1
@@ -185,6 +216,7 @@ uvicorn backend.api:app --port 8000
 ```
 
 **Window 2:**
+
 ```powershell
 cd C:\hackathon\secops-agents\dashboard
 npm run dev
