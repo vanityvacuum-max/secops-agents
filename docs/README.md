@@ -74,6 +74,33 @@ These layers reduce the risk rather than eliminate it.
 
 ---
 
+## Design documentation and "Plan B"
+
+The design is documented the traditional way in a UML report: **[docs/class_studio_output.pdf](docs/class_studio_output.pdf)** (class diagrams and use cases).
+
+It also backs up a resilience claim: **the detection core does not depend on AI.** If the LLM were unavailable, the system would still find the attacks, the vulnerabilities and the control gaps. AI adds the reasoning and the writing on top.
+
+| Part | Needs the LLM? |
+| --- | --- |
+| Regex attack detection in logs | No |
+| Trivy and Bandit scanning | No |
+| CISA KEV and EPSS lookups | No |
+| Package upgrade versions | No (computed in code) |
+| NIST CSF 2.0 control mapping | No (rules) |
+| Grouping incidents, linking attacks to code, writing the plan and gap explanations | Yes |
+
+---
+
+## Proposed production architecture
+
+How SecOps Agents would run on AWS. This is a **design only**; nothing is deployed.
+
+![Proposed AWS architecture](docs/secops-aws-architecture.png)
+
+New logs in CloudWatch or S3 trigger a run through EventBridge and an SQS queue. The five agents run on ECS Fargate in a private subnet, call the LLM through Amazon Bedrock (or OpenAI), and save results to RDS. API keys live in Secrets Manager, and every component runs under a least-privilege IAM role. Analysts reach the dashboard through CloudFront and the results through API Gateway. The editable source is [docs/secops-aws-architecture.drawio](docs/secops-aws-architecture.drawio).
+
+---
+
 ## Running it (Windows)
 
 **Prerequisites:** Python 3.13, Node.js LTS, an OpenAI API key, and `trivy.exe` ([releases](https://github.com/aquasecurity/trivy/releases/latest)) in the repo root.
