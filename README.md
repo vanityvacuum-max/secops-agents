@@ -136,6 +136,8 @@ At 1,000 investigations a day this is about $46; a smaller model such as GPT-4o 
 
 Trivy is installed at a **pinned version with its checksum verified**, rather than via an unpinned download script: a security tool's own supply chain should be secure too.
 
+**It checks; it never changes code.** The workflow has read-only access to the repository. It covers three kinds of check: known CVEs in dependencies (Trivy), configuration mistakes such as a container running as root (Trivy), and insecure code (Bandit). Automatic patching is left to GitHub's **Dependabot**, which can open pull requests that upgrade vulnerable packages; the two complement each other. Scanning the project's own dependencies (`requirements.txt`, `dashboard/package-lock.json`) with Trivy as well is a natural next step.
+
 ---
 
 ## Languages
