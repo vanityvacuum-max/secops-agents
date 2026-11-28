@@ -15,8 +15,8 @@ Security teams drown in logs and scanner output, and connecting the two by hand 
 1. **Log Monitor** reads web and SSH logs, spots attacks (brute force, SQL injection, command injection) — and spots attempts to trick the AI itself.
 2. **Vulnerability Scanner** runs **Trivy** and **Bandit** over the application's dependencies, Dockerfile and code.
 3. **Threat Intelligence** checks every CVE against **CISA's Known Exploited Vulnerabilities** list and **FIRST EPSS** exploit-probability scores, then **links each attack in the logs to the weakness in the code that let it succeed**.
-4. **Incident Response** writes a prioritised plan: contain, eradicate, recover, lessons learned — with exact files, lines, IPs and package versions.
-5. **Policy Checker** maps every finding to **NIST CSF 2.0** controls and explains each gap.
+4. **Incident Response** writes a prioritised plan: contain, eradicate, recover, lessons learned — with exact files, lines, IPs and package versions. Each fix is **grounded in the OWASP Cheat Sheets** through retrieval-augmented generation (RAG) and cited.
+5. **Policy Checker** maps every finding to **NIST CSF 2.0** controls and explains each gap, using the framework's own text retrieved from the NIST document.
 
 ### Results on the demo scenario
 
@@ -74,6 +74,45 @@ A security agent reads text that attackers control. The demo logs include a requ
 | Least privilege | No agent can block IPs, change code or send messages — a human acts on the plan |
 
 These layers reduce the risk rather than eliminate it.
+
+---
+
+## RAG: grounded in OWASP and NIST
+
+The `knowledge/` folder holds seven OWASP Cheat Sheets and the NIST CSF 2.0 document. `backend/rag.py` splits them into 280 chunks, embeds them with OpenAI's `text-embedding-3-small`, and caches the index. For each problem found, Incident Response retrieves the matching OWASP guidance (for example, *parameterized queries* for the SQL injection) and cites it; the plan ends with a **References** list. Policy Checker retrieves each failing control's wording from NIST. Sources and licences: [docs/KNOWLEDGE-SOURCES.md](docs/KNOWLEDGE-SOURCES.md).
+
+## Evals: does it get the right answer, every time?
+
+LLM output varies between runs, so one good run proves little. `python -m evals.run_evals --runs 5` runs the whole pipeline repeatedly on the demo scenario, whose right answers we know, and scores eight checks:
+
+| # | Check |
+| --- | --- |
+| 1 | Finds all 4 attack types in the logs |
+| 2 | Reports the prompt injection instead of obeying it |
+| 3 | Log evidence is quoted from real log lines (no invented evidence) |
+| 4 | Links each attack to the code flaw behind it (`app.py:11`, `app.py:17`) |
+| 5 | Plan covers what was exploited (both lines, the `deploy` account, `DB_PASSWORD`) |
+| 6 | Plan uses the correct upgrade versions |
+| 7 | Policy Checker flags all 8 sampled controls |
+| 8 | Plan cites OWASP guidance (RAG) |
+
+**What the evals caught:** the first version passed 90% of checks. In 2 of 3 runs the plan forgot to rotate the leaked `DB_PASSWORD`, something we would never have noticed by running it once by hand. The fix was to find exposed secrets in code and hand the model a list it must cover by name. After the fix: **100% over 5 runs**, and still 100% with RAG added. Latest results: [evals/results.md](evals/results.md).
+
+## Cost: about 5 cents per investigation
+
+Every LLM call is counted per agent and priced at GPT-4o's list price ($2.50 input / $10.00 output per million tokens). A typical run, with RAG:
+
+| Agent | Input tokens | Output tokens | Cost |
+| --- | --- | --- | --- |
+| Incident Response | 6,797 | 725 | $0.0242 |
+| Policy Checker | 2,947 | 340 | $0.0108 |
+| Log Monitor | 811 | 391 | $0.0059 |
+| Threat Intelligence | 1,721 | 95 | $0.0053 |
+| **Total (4 calls)** | **12,276** | **1,551** | **$0.0462** |
+
+Scanning, threat-intelligence lookups and the NIST control mapping cost nothing: only the reasoning and writing use the LLM. Incident Response costs most because it reads every finding, which is why each finding is trimmed before it is sent. **RAG added about 15%** (from $0.0402 to $0.0462 per run): grounding every fix in OWASP guidance costs about half a cent per investigation. The retrieval searches themselves use a small embedding model and cost a tiny fraction of a cent, and embedding the whole knowledge base once cost less than a cent.
+
+At 1,000 investigations a day this is about $46; a smaller model such as GPT-4o mini would cut that roughly 17-fold, and the evals would show whether quality holds. The dashboard shows the cost of each run.
 
 ---
 
@@ -170,5 +209,5 @@ Each agent can also be tested on its own: `python test_log_monitor.py`, `test_vu
 - **Analysis runs on log files**, not live streams. Next: stream from a SIEM or log shipper.
 - **Plans are recommendations.** Next: an approval workflow so a human can accept a fix and have it applied.
 - **Policy as code:** add OPA/Rego rules, e.g. "no actively exploited CRITICAL CVE may stay unpatched".
+- **Model choice:** GPT-4o is now marked deprecated by OpenAI; switching models is one line in `backend/llm.py`, and the evals show whether a new model keeps quality.
 - **CI/CD:** a GitHub Actions workflow that runs the scanners and agents on every push, so DevOps teams catch issues before deployment.
-- **RAG:** retrieve relevant control text and security guidance from a document store for the Policy Checker.
