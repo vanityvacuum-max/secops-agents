@@ -1,4 +1,4 @@
-import json
+import json, re
 from collections import defaultdict
 from packaging.version import InvalidVersion, Version
 from backend.llm import llm
@@ -25,6 +25,9 @@ Rules:
 
 MUST ADDRESS FIRST (attacks that probably succeeded):
 {must_first}
+
+SECRETS TO ROTATE (every one must be named in "Contain", with the action to rotate it):
+{secrets}
 
 UPGRADES (one per package, already the safe target version):
 {upgrades}
@@ -57,6 +60,17 @@ def _upgrades(findings):
                 targets[pkg] = v
     return [{"package": p, "upgrade_to": str(v), "covers": ids[p]} for p, v in sorted(targets.items())]
 
+def _secrets(findings):
+    """Exposed secrets found by the scanners, named so the plan can't skip them."""
+    out = []
+    for f in findings:
+        text = f"{f.get('title', '')} {f.get('evidence', '')}"
+        for name in re.findall(r'secret env "(\w+)"', text):
+            out.append({"secret": name, "where": "Dockerfile (ENV)", "finding": f["id"]})
+        if re.search(r"hardcoded password", text, re.I):
+            out.append({"secret": "SECRET_KEY (hard-coded value)", "where": f.get("evidence", ""), "finding": f["id"]})
+    return out
+
 def _must_first(state):
     by_id = {f["id"]: f for f in state["findings"]}
     return [{**c,
@@ -76,6 +90,7 @@ def _strip_fences(text):
 def incident_response(state):
     plan = llm.invoke(PROMPT.format(
         must_first=json.dumps(_must_first(state), indent=1),
+        secrets=json.dumps(_secrets(state["findings"]), indent=1),
         upgrades=json.dumps(_upgrades(state["findings"]), indent=1),
         findings=json.dumps(_compact(state["findings"]), indent=1),
         intel=json.dumps(state.get("intel", {}), indent=1),
