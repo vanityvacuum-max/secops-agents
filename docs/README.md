@@ -4,6 +4,8 @@
 
 Built for the hackathon brief *Cyber Security AI Agent* (project 5).
 
+**Live demo:** [secops-agents-cyan.vercel.app](https://secops-agents-cyan.vercel.app/) replays a real recorded run of the five agents. To run a live investigation, follow [Running it](#running-it-windows) below.
+
 ---
 
 ## What it does
