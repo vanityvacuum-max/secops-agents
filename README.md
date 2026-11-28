@@ -120,6 +120,8 @@ New logs in CloudWatch or S3 trigger a run through EventBridge and an SQS queue.
 
 ## Running it (Windows)
 
+**New to this?** Follow the step-by-step [setup guide](docs/SETUP-GUIDE.md), which includes fixes for every error we hit.
+
 **Prerequisites:** Python 3.13, Node.js LTS, an OpenAI API key, and `trivy.exe` ([releases](https://github.com/aquasecurity/trivy/releases/latest)) in the repo root.
 
 ```powershell
