@@ -37,7 +37,7 @@ The brief asks for a tool that is *"perfect for security engineers, DevOps, and 
 | Audience | What SecOps Agents gives them |
 | --- | --- |
 | **Security engineers** | Attack detection in logs, CVE threat intelligence (CISA KEV, EPSS), attacks linked to the code that let them succeed, and a prioritised incident response plan |
-| **DevOps** | Dependency upgrades with exact safe versions, Dockerfile misconfigurations (running as root, secrets in environment variables), and a containerised AWS design |
+| **DevOps** | Scans and a security gate on every push via GitHub Actions, dependency upgrades with exact safe versions, Dockerfile misconfigurations (running as root, secrets in environment variables), and a containerised AWS design |
 | **IT teams** | NIST CSF 2.0 compliance gaps, account lockout and credential rotation steps, and plain-language explanations |
 
 **Automate:** hours of manual correlation between logs, scanners and threat feeds, done in about 10 seconds.
@@ -98,6 +98,14 @@ LLM output varies between runs, so one good run proves little. `python -m evals.
 
 **What the evals caught:** the first version passed 90% of checks. In 2 of 3 runs the plan forgot to rotate the leaked `DB_PASSWORD`, something we would never have noticed by running it once by hand. The fix was to find exposed secrets in code and hand the model a list it must cover by name. After the fix: **100% over 5 runs**, and still 100% with RAG added. Latest results: [evals/results.md](evals/results.md).
 
+**What we learned:**
+
+- **Run it more than once.** LLM output varies; a single successful run hid the `DB_PASSWORD` bug that 3 runs exposed.
+- **Move error-prone steps out of the model.** Our first response plan (v1) looked convincing but picked upgrade versions that were too low and skipped the two flaws that had actually been exploited; v2 fixed that but dropped the account lockout. Each time the fix was the same: work out the facts in code (the safe version per package, the list of exposed secrets, the attacks that succeeded) and give the model a list it must cover. The model writes; the code decides.
+- **Check that evidence is real.** Check 3 catches the model inventing or paraphrasing log lines instead of quoting them.
+- **Re-run after every change.** Adding RAG and improving the Policy Checker were each verified at 100% before being pushed; RAG broke nothing.
+- **Example run:** a recorded PowerShell session of a full run and the evals is in [docs/sample-run.txt](docs/sample-run.txt).
+
 ## Cost: about 5 cents per investigation
 
 Every LLM call is counted per agent and priced at GPT-4o's list price ($2.50 input / $10.00 output per million tokens). A typical run, with RAG:
@@ -116,6 +124,20 @@ At 1,000 investigations a day this is about $46; a smaller model such as GPT-4o 
 
 ---
 
+## Continuous security checks (GitHub Actions)
+
+`.github/workflows/security.yml` brings the tool into a DevOps workflow:
+
+| When | What runs | Needs an API key? |
+| --- | --- | --- |
+| Every push and pull request | The Vulnerability Scanner agent (Trivy + Bandit) scans the demo app and posts a findings table on the run's summary page; the full results are saved as a downloadable artifact | No |
+| Every push and pull request | **Security gate:** Bandit checks our own `backend/` and `scripts/` code and **fails the build** on any high-severity issue | No |
+| On demand (Actions tab, "Run workflow", tick "run evals") | The full evals, with the results attached to the run | Yes, the `OPENAI_API_KEY` repository secret |
+
+Trivy is installed at a **pinned version with its checksum verified**, rather than via an unpinned download script: a security tool's own supply chain should be secure too.
+
+---
+
 ## Languages
 
 | Language | Where | Purpose |
@@ -127,6 +149,7 @@ At 1,000 investigations a day this is about $46; a smaller model such as GPT-4o 
 | CSS | `dashboard/src/index.css` | Dashboard styling |
 | HTML | `dashboard/index.html` | Dashboard page |
 | Dockerfile | `demo/vulnerable_app/Dockerfile` | Demo app container, scanned for misconfigurations |
+| YAML | `.github/workflows/security.yml` | GitHub Actions: scans and a security gate on every push, evals on demand |
 
 ---
 
@@ -210,4 +233,4 @@ Each agent can also be tested on its own: `python test_log_monitor.py`, `test_vu
 - **Plans are recommendations.** Next: an approval workflow so a human can accept a fix and have it applied.
 - **Policy as code:** add OPA/Rego rules, e.g. "no actively exploited CRITICAL CVE may stay unpatched".
 - **Model choice:** GPT-4o is now marked deprecated by OpenAI; switching models is one line in `backend/llm.py`, and the evals show whether a new model keeps quality.
-- **CI/CD:** a GitHub Actions workflow that runs the scanners and agents on every push, so DevOps teams catch issues before deployment.
+- **CI/CD, further:** run the full agent pipeline on every pull request against the project's own logs, and post the response plan as a PR comment.

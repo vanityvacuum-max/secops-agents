@@ -1,6 +1,8 @@
-import json, os, subprocess
+import json, os, shutil, subprocess
 
-TRIVY = os.path.abspath("trivy.exe" if os.name == "nt" else "trivy")   # trivy.exe in the repo root
+# Trivy: a copy in the repo root (Windows: trivy.exe), otherwise whatever is installed on the PATH (CI)
+_local = os.path.abspath("trivy.exe" if os.name == "nt" else "trivy")
+TRIVY = _local if os.path.exists(_local) else (shutil.which("trivy") or "trivy")
 
 def _run(cmd):
     out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
