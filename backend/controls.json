@@ -1,0 +1,10 @@
+[
+  {"id": "ID.RA-01", "name": "Vulnerabilities in assets are identified, validated, and recorded"},
+  {"id": "PR.AA-03", "name": "Users, services, and hardware are authenticated"},
+  {"id": "PR.PS-01", "name": "Configuration management practices are established and applied"},
+  {"id": "PR.PS-02", "name": "Software is maintained, replaced, and removed commensurate with risk"},
+  {"id": "PR.PS-06", "name": "Secure software development practices are integrated"},
+  {"id": "DE.CM-01", "name": "Networks and network services are monitored to find potentially adverse events"},
+  {"id": "DE.AE-02", "name": "Potentially adverse events are analyzed to better understand associated activities"},
+  {"id": "RS.MA-01", "name": "The incident response plan is executed once an incident is declared"}
+]

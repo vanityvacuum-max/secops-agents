@@ -1,0 +1,36 @@
+:root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f6f7f9; }
+body { margin: 0; }
+main { max-width: 1150px; margin: 0 auto; padding: 24px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 28px; }
+h2 { margin-top: 32px; font-size: 20px; }
+.muted { color: #6b7280; font-size: 14px; margin: 2px 0; }
+.error { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; }
+button { background: #1f2937; color: white; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 15px; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+.pipeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.pipeline li { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.pipeline li.done { border-color: #16a34a; background: #f0fdf4; }
+.pipeline li.waiting { border-style: dashed; }
+.pipeline li span { color: #4b5563; font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.tiles div { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; color: #4b5563; font-size: 14px; }
+.tiles b { display: block; font-size: 30px; color: #1f2937; }
+.tiles .crit b { color: #b91c1c; }
+.card { background: white; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; }
+.card.breach { border-left: 5px solid #b91c1c; }
+.card p { margin: 4px 0; }
+.tag { font-size: 12px; font-weight: 600; color: #b91c1c; letter-spacing: 0.04em; }
+.plan { line-height: 1.55; }
+.filters { display: flex; gap: 6px; margin-bottom: 10px; }
+.filters button { background: white; color: #1f2937; border: 1px solid #d1d5db; padding: 6px 12px; font-size: 13px; }
+.filters button.on { background: #1f2937; color: white; }
+table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+th { background: #f9fafb; font-weight: 600; }
+.evidence { font-family: Consolas, monospace; font-size: 12px; color: #4b5563; word-break: break-all; max-width: 320px; }
+.sev { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.sev.CRITICAL { background: #fee2e2; color: #991b1b; }
+.sev.HIGH { background: #ffedd5; color: #9a3412; }
+.sev.MEDIUM { background: #fef9c3; color: #854d0e; }
+.sev.LOW { background: #e5e7eb; color: #374151; }
