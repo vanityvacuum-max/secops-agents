@@ -5,3 +5,4 @@ __pycache__/
 trivy.exe
 node_modules/
 .~lock.*
+presentation/
